@@ -55,7 +55,7 @@ d0 <- s2 %>% left_join(mech, by = c("group", "participant_id", "source_id")) %>%
   left_join(clin, by = c("cid" = "ID"))
 
 Xv <- c("Roaming", "Elaboration", "PerseverationRatio", "Novelty")
-Yv_full <- c("Anhedonia", "Asociality", "Avolition", "BluntedAffect", "Alogia", "Distress_lack",
+Yv_full <- c("Anhedonia", "Asociality", "Avolition", "BluntedAffect", "Alogia",
              "AMI_beh", "AMI_soc", "AMI_emo", "CDS", "VerbalFluency", "BACS_composite", "PSP")
 
 # ---------------------------------------------------------------- helpers

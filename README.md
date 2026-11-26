@@ -67,7 +67,9 @@ Run everything from the repository root (`bash run_all.sh`), or step by step:
 | 9b | `paper/scripts/07b_cca_canonical_scores.R` | Patient scores on the first canonical dimension; distribution and influence diagnostics | `paper/outputs/cca/` |
 | 10 | `paper/scripts/08_reference_pool_sensitivity.py` | Uniqueness with alternative reference sets | `paper/outputs/revision/` |
 | 11 | `paper/scripts/09_revision_statistics.py` | Within-patient models, FDR, TOST, Shapley by group, cluster stability, site descriptives | `paper/outputs/revision/` |
-| 12 | `paper/scripts/10_revision_figures.py` | Figures 2, 4 and S1 | `paper/outputs/revision/figures/` |
+| 11b | `paper/scripts/09b_site_treatment_checks.py` | Site vs clozapine and illness stage (VIFs, UK-only clozapine comparison, early psychosis by site) | `paper/outputs/revision/R14_site_treatment_checks.txt` |
+| 11c | `paper/scripts/20_multisite_replication.py` | Per-site replication, leave-one-site-out prediction and CCA | `paper/outputs/multisite/` |
+| 12 | `paper/scripts/10_revision_figures.py` | Figures 2, 3, 4 and S1 | `paper/outputs/revision/figures/` |
 
 Additional checks, not required for the manuscript results: `04_section4_kmeans_profiles.R` and
 `04b_section4_supplementary_cluster_characteristics.R` (original k-means analysis), `05_sensitivity_checks.R`
@@ -82,7 +84,7 @@ in Figure 1C–F.
 | Table 1 | `create_table1_demographics.py`; treatment variables (clozapine, polypharmacy, antidepressants) from `09_revision_statistics.py` |
 | Figure 1C–F | `create_methods_mechanism_schematic.py` (panels A–B are illustrations) |
 | Figure 2 | `10_revision_figures.py` (`figure3_revised`) |
-| Figure 3 | `03_section3_cognitive_mechanisms.R` (`figure4_cognitive_mechanisms`) |
+| Figure 3 | `10_revision_figures.py` (`figure3_components`) |
 | Figure 4 | `10_revision_figures.py` (`figure5_revised`) |
 | Figure S1 | `10_revision_figures.py` (`figureS1_apathy_distributions_revised`) |
 | Figure S2 | `01_section1_sample_performance.R` (`figure2_raw_task_performance`) |
@@ -94,6 +96,7 @@ in Figure 1C–F.
 | Table S6 | `07_cca_mechanisms_clinical.R` (`cca_dimensions.csv`, `cca_omnibus.csv`) |
 | Figure S3 | `07b_cca_canonical_scores.R` (`figureS3_cca_dim1_scores`, `cca_dim1_distribution_diagnostics.csv`) |
 | Table S7 | `09_revision_statistics.py` (`R8_cluster_stability.csv`) |
+| Table S8, Figure 4D | `20_multisite_replication.py` (`paper/outputs/multisite/`); Figure 4D drawn by `10_revision_figures.py` |
 | Component–clinical partial correlations | `09_revision_statistics.py` (`R13_component_clinical_partial.csv`) |
 | Fluency equivalence (TOST) | `09_revision_statistics.py` (`R1_fluency_equivalence.csv`) |
 

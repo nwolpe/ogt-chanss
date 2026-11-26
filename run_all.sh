@@ -17,6 +17,8 @@ Rscript paper/scripts/07b_cca_canonical_scores.R
 
 $PY paper/scripts/08_reference_pool_sensitivity.py
 $PY paper/scripts/09_revision_statistics.py
+$PY paper/scripts/09b_site_treatment_checks.py
+$PY paper/scripts/20_multisite_replication.py
 $PY paper/scripts/10_revision_figures.py
 
 echo "Done. Outputs are in analysis_outputs/ and paper/outputs/."

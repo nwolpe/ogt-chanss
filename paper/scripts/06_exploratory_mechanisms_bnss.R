@@ -79,7 +79,7 @@ task_vars <- c(uniqueness_resid = "Residualised uniqueness", roaming = "Roaming 
                elaboration = "Option elaboration", consecutive_distinctness = "Perseveration ratio (high = less perseverative)",
                novelty = "Novelty maintenance")
 domain_vars <- c("BNSS_anhedonia", "BNSS_asociality", "BNSS_avolition", "BNSS_blunted_affect", "BNSS_alogia",
-                 "BNSS_distress", "BNSS_MAP", "BNSS_EXP", "AMI_behavioural", "AMI_social", "AMI_emotional",
+                 "BNSS_MAP", "BNSS_EXP", "AMI_behavioural", "AMI_social", "AMI_emotional",
                  "CDS_total", "BACS_VF_t", "BACS_comp_t", "PSP_score")
 item_vars <- paste0("BNSS_item", 1:13)
 

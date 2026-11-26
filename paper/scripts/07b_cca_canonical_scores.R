@@ -9,6 +9,7 @@
 #   - Diagnostics: per-site r, Spearman r, leave-one-out refits, trimming the most extreme
 #     patients, share of the covariance carried by the top 10% of patients compared with a
 #     bivariate-normal benchmark, distribution shape (skewness, dip test of unimodality).
+# BNSS item 4 (lack of normal distress) is not part of the analysis set.
 # Run from the repository root after script 07:  Rscript paper/scripts/07b_cca_canonical_scores.R
 
 if (!exists("%||%")) `%||%` <- function(a, b) if (is.null(a)) b else a
@@ -54,7 +55,7 @@ d0 <- s2 %>% left_join(mech, by = c("group", "participant_id", "source_id")) %>%
   left_join(clin, by = c("cid" = "ID"))
 
 Xv <- c("Roaming", "Elaboration", "PerseverationRatio", "Novelty")
-Yv <- c("Anhedonia", "Asociality", "Avolition", "BluntedAffect", "Alogia", "Distress_lack",
+Yv <- c("Anhedonia", "Asociality", "Avolition", "BluntedAffect", "Alogia",
         "AMI_beh", "AMI_soc", "AMI_emo", "CDS", "VerbalFluency", "BACS_composite", "PSP")
 prep <- function(d, vars, covars) sapply(vars, function(v) {
   r <- rank(d[[v]]); f <- if (length(covars)) reformulate(covars, "r") else r ~ 1
