@@ -514,6 +514,9 @@ panel_plot <- function(metrics, metric, label) {
 }
 
 make_figure2 <- function(metrics) {
+  # Two patients have no control-condition data; their route count is returned as 0, so treat it as missing (n = 148).
+  metrics <- metrics %>%
+    mutate(practice_route_count = if_else(is.finite(to_num(practice_mean_speed_px_per_s)), to_num(practice_route_count), NA_real_))
   specs <- tibble::tribble(
     ~panel, ~metric, ~label,
     "A", "practice_route_count", "Control route count",

@@ -141,7 +141,7 @@ plt.close(fig)
 # (the canonical correlation analysis is supplementary: Table S6 and Figure S3)
 from scipy import stats as _st
 MS = ROOT / "paper/outputs/multisite"
-S1 = pd.read_csv(MS / "S1_site_replication_meta.csv"); S2 = pd.read_csv(MS / "S2_loso_prediction.csv")
+S1 = pd.read_csv(MS / "S1_site_replication_meta.csv"); S2 = pd.read_csv(MS / "S6_loso_prediction_fixed_reference.csv")  # fixed healthy reference bank, motor adjustment fitted on training sites
 fig = plt.figure(figsize=(11.2, 9.8))
 gs = fig.add_gridspec(2, 2, width_ratios=[1.15, 1], height_ratios=[1, 1], hspace=0.8, wspace=0.85)
 # A: component-specific partial correlations (site- and uniqueness-adjusted)

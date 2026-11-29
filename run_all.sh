@@ -3,6 +3,8 @@
 set -euo pipefail
 PY=${PYTHON:-python3}
 
+Rscript install_r_packages.R   # installs any missing R packages (including diptest, used by 07b)
+
 $PY analyze_ogt_groups.py
 $PY paper/scripts/00_recompute_paper_route_uniqueness.py
 $PY phase_B_exploration_dynamics.py

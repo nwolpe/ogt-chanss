@@ -13,6 +13,9 @@ from scipy import stats
 
 OUT = Path("paper/outputs/revision")
 d = pd.read_csv(OUT / "revision_analysis_dataset.csv", low_memory=False)
+
+# pandas >= 3 reads text columns as StringDtype, which patsy formulas (C(...)) cannot handle; use object dtype
+d = d.astype({c: object for c in d.columns if pd.api.types.is_string_dtype(d[c]) and not pd.api.types.is_object_dtype(d[c])})
 P = d[d.group == "patient"].copy()
 P["uniq"] = P.test_uniqueness_mean
 P["log_uniq"] = np.log(P.uniq)

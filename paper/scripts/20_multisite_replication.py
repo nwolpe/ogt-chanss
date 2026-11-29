@@ -9,6 +9,12 @@ A  Per-site replication and random-effects meta-analysis (DerSimonian-Laird, I²
 B  Leave-one-site-out (LOSO) prediction: models fitted on two sites, evaluated on the third.
 C  LOSO canonical correlation: CCA weights fitted on two sites, applied unchanged to the held-out site.
 D  Independent CCA in each site; similarity of the resulting loading patterns across sites (Tucker congruence).
+E  LOSO CCA variants (exploratory).
+F  LOSO prediction without information from the held-out site: uniqueness from a fixed healthy reference bank
+   and motor adjustment fitted on the training sites only (reported in the manuscript, Table S8 and Fig. 4C).
+G  Illness-stage and clozapine interaction tests for the roaming associations (Fig. 4D).
+H  Joint within-site permutation test for LOSO CCA: all three folds refitted on each permutation, replacing the
+   Stouffer combination in C/E, which treats folds with overlapping training samples as independent.
 
 All variables are rank-transformed and standardised within site, so models are tested on whether within-site
 associations generalise, not on site differences in level. BNSS item 4 (lack of normal distress) is not used.
@@ -19,7 +25,9 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-OUT = Path("paper/outputs/revision")
+REV = Path("paper/outputs/revision")     # input: revision_analysis_dataset.csv from 09_revision_statistics.py
+OUT = Path("paper/outputs/multisite")    # output: read by 10_revision_figures.py (Figure 4)
+OUT.mkdir(parents=True, exist_ok=True)
 RNG = np.random.default_rng(20261115)
 N_PERM = 5000
 SITES = ["UK", "Spain", "China"]
@@ -31,7 +39,10 @@ CLIN = ["BNSS_anhedonia", "BNSS_asociality", "BNSS_avolition", "BNSS_blunted", "
 OUTCOMES = {"PSP": "Functioning (PSP)", "BNSS_asociality": "BNSS asociality", "MAP": "BNSS motivation and pleasure",
             "BNSS_anhedonia": "BNSS anhedonia", "EXP": "BNSS expressive deficit", "VF": "BACS verbal fluency"}
 
-d = pd.read_csv(OUT / "revision_analysis_dataset.csv", low_memory=False)
+d = pd.read_csv(REV / "revision_analysis_dataset.csv", low_memory=False)
+
+# pandas >= 3 reads text columns as StringDtype, which patsy formulas (C(...)) cannot handle; use object dtype
+d = d.astype({c: object for c in d.columns if pd.api.types.is_string_dtype(d[c]) and not pd.api.types.is_object_dtype(d[c])})
 P = d[d.group == "patient"].copy().reset_index(drop=True)
 lines: list[str] = []
 def say(s=""): lines.append(s); print(s)
@@ -204,4 +215,97 @@ for sname, Ycols in sets.items():
         say(f"  {sname:62s} {mname:32s} " + "  ".join(f"{s} {per[s][0]:+.2f} (p={per[s][1]:.3f})" for s in SITES) + f" | combined p = {pc:.2g}")
         rowsE.append(dict(clinical_set=sname, method=mname, combined_p=pc, **{f"r_{s}": per[s][0] for s in SITES}, **{f"p_{s}": per[s][1] for s in SITES}))
 pd.DataFrame(rowsE).to_csv(OUT / "S5_loso_cca_variants.csv", index=False)
+(OUT / "S_multisite_summary.txt").write_text("\n".join(lines) + "\n")
+
+# ---------------------------------------------------------------- F: LOSO prediction without held-out information
+# Section B uses motor-residualised uniqueness computed against the pooled route bank (which includes the held-out
+# site's routes) and a motor residualiser fitted on all patients. Here uniqueness is each route's nearest-neighbour
+# distance to the fixed bank of healthy reference routes (control_reference, 08_reference_pool_sensitivity.py) and the
+# motor adjustment is fitted on the two training sites only. Predictors and outcomes are still ranked and standardised
+# within site, so this tests prediction of patients' relative standing within an unseen site.
+UREF, SPEED, ROAM = "control_reference", "control_mean_speed_px_per_s", "roaming_entropy_normalised"
+RNG_F = np.random.default_rng(20261127)
+def loso_clean(df, y, comps, shuffle=False):
+    g = df[[y, UREF, SPEED, "site"] + comps].dropna().copy()
+    if shuffle:
+        for s in SITES:
+            k = (g.site == s).to_numpy(); g.loc[k, y] = RNG_F.permutation(g.loc[k, y].to_numpy())
+    obs, pred, per = [], [], {}
+    for s in SITES:
+        tr = g[g.site != s]
+        bm = np.linalg.lstsq(np.column_stack([np.ones(len(tr)), tr[SPEED]]), tr[UREF].to_numpy(), rcond=None)[0]
+        def design(h):
+            ures = h[UREF].to_numpy() - np.column_stack([np.ones(len(h)), h[SPEED]]) @ bm
+            return np.column_stack([zrank(ures)] + [zrank(h[c].to_numpy()) for c in comps])
+        Xtr = np.vstack([design(g[g.site == t]) for t in SITES if t != s])
+        Ytr = np.concatenate([zrank(g.loc[g.site == t, y].to_numpy()) for t in SITES if t != s])
+        b = np.linalg.lstsq(np.column_stack([np.ones(len(Ytr)), Xtr]), Ytr, rcond=None)[0]
+        te = g[g.site == s]; Yte = zrank(te[y].to_numpy()); yhat = np.column_stack([np.ones(len(Yte)), design(te)]) @ b
+        per[s] = np.corrcoef(yhat, Yte)[0, 1]; obs.append(Yte); pred.append(yhat)
+    obs, pred = np.concatenate(obs), np.concatenate(pred)
+    return per, np.corrcoef(obs, pred)[0, 1], len(obs)
+say("\nF. LOSO prediction with a fixed healthy reference bank and motor adjustment fitted on training sites only")
+rowsF = []
+modelsF = {"Uniqueness only": [], "Uniqueness + roaming": [ROAM], "Uniqueness + 4 components": COMP}
+for y, lab in OUTCOMES.items():
+    for mname, comps in modelsF.items():
+        per, r, n = loso_clean(P, y, comps)
+        null = np.array([loso_clean(P, y, comps, shuffle=True)[1] for _ in range(1000)])
+        p = (1 + np.sum(null >= r)) / (1 + len(null))
+        say(f"  {lab:30s} {mname:26s} n = {n}, pooled r = {r:+.3f} (perm p = {p:.4f}); " + ", ".join(f"{s} {per[s]:+.2f}" for s in SITES))
+        rowsF.append(dict(outcome=lab, model=mname, n=n, pooled_r=r, p_perm=p, **{f"r_{s}": per[s] for s in SITES}))
+pd.DataFrame(rowsF).to_csv(OUT / "S6_loso_prediction_fixed_reference.csv", index=False)
+
+# ---------------------------------------------------------------- G: illness-stage and clozapine interactions
+# Rank regression: rank(y) ~ rank(roaming) * moderator + rank(uniqueness) + site; patients with missing illness
+# duration are excluded from the stage test (they are not classifiable).
+import statsmodels.formula.api as smf
+say("\nG. Moderation of roaming associations (rank regression adjusting for site and uniqueness)")
+Pg = P.copy()
+Pg["stage_early"] = np.where(Pg.illness_duration.notna(), (Pg.illness_duration <= 5).astype(float), np.nan)
+Pg["cloz"] = Pg.clozapine.astype(float)
+rowsG = []
+for mod, mlab in [("stage_early", "Early psychosis vs established illness"), ("cloz", "Clozapine vs no clozapine")]:
+    for y, ylab in [("PSP", "Functioning (PSP)"), ("BNSS_asociality", "BNSS asociality")]:
+        g = Pg[[y, ROAM, U, "site", mod]].dropna().copy()
+        for c in [y, ROAM, U]: g["r_" + c] = stats.rankdata(g[c])
+        g["r_roam_c"] = g["r_" + ROAM] - g["r_" + ROAM].mean()
+        f = smf.ols(f"r_{y} ~ r_roam_c * {mod} + r_{U} + C(site)", data=g).fit()
+        term = f"r_roam_c:{mod}"
+        say(f"  {mlab:40s} {ylab:20s} n = {len(g)} ({int(g[mod].sum())} vs {int((1 - g[mod]).sum())}): interaction p = {f.pvalues[term]:.3f}")
+        rowsG.append(dict(moderator=mlab, outcome=ylab, n=len(g), n_level1=int(g[mod].sum()), b_interaction=f.params[term], p_interaction=f.pvalues[term]))
+# subgroup partial correlations (site- and uniqueness-adjusted), as in Fig. 4D
+def pr_site(df, x, y):
+    s_ = df[[x, y, U, "site"]].dropna(); R_ = s_[[x, y, U]].rank()
+    Z = np.column_stack([np.ones(len(s_)), R_[U]] + ([pd.get_dummies(s_.site, drop_first=True, dtype=float).to_numpy()] if s_.site.nunique() > 1 else []))
+    a_ = R_[x] - Z @ np.linalg.lstsq(Z, R_[x], rcond=None)[0]; b_ = R_[y] - Z @ np.linalg.lstsq(Z, R_[y], rcond=None)[0]
+    return np.corrcoef(a_, b_)[0, 1], len(s_)
+for mod, levs in [("stage_early", {1.0: "early psychosis", 0.0: "established illness"}), ("cloz", {1.0: "clozapine", 0.0: "no clozapine"})]:
+    for y in ["PSP", "BNSS_asociality"]:
+        say(f"    {y:16s} " + "; ".join(f"{nm}: rho = {pr_site(Pg[Pg[mod] == lv], ROAM, y)[0]:+.2f} (n = {pr_site(Pg[Pg[mod] == lv], ROAM, y)[1]})" for lv, nm in levs.items()))
+pd.DataFrame(rowsG).to_csv(OUT / "S7_moderation_tests.csv", index=False)
+
+# ---------------------------------------------------------------- H: joint permutation test for LOSO CCA
+# On each permutation, clinical rows are shuffled within each site and all three folds are refitted; the statistic is
+# the mean held-out canonical correlation across folds.
+RNG_H = np.random.default_rng(20261128)
+N_JOINT = 5000
+def loso_cca_mean(sd):
+    rs = []
+    for s in SITES:
+        Xtr = np.vstack([sd[t][0] for t in SITES if t != s]); Ytr = np.vstack([sd[t][1] for t in SITES if t != s])
+        a, b = fit_cca(Xtr, Ytr); Xte, Yte = sd[s]; rs.append(np.corrcoef(Xte @ a, Yte @ b)[0, 1])
+    return np.mean(rs), rs
+say("\nH. LOSO CCA, joint within-site permutation (all folds refitted per permutation)")
+rowsH = []
+for sname, Ycols in [("12 clinical measures", CLIN), ("6 summary measures", ["MAP", "EXP", "PSP", "VF", "CDS", "AMI_beh"])]:
+    sd = {}
+    for s in SITES:
+        g = P[P.site == s][COMP + Ycols + [U]].dropna(); sd[s] = (prep_site(g, COMP), prep_site(g, Ycols))
+    obs, rs = loso_cca_mean(sd)
+    null = np.array([loso_cca_mean({s: (sd[s][0], sd[s][1][RNG_H.permutation(len(sd[s][1]))]) for s in SITES})[0] for _ in range(N_JOINT)])
+    p = (1 + np.sum(null >= obs)) / (1 + N_JOINT)
+    say(f"  {sname:22s} held-out r " + ", ".join(f"{s} {r:+.2f}" for s, r in zip(SITES, rs)) + f"; mean {obs:+.3f}, joint permutation p = {p:.4f}")
+    rowsH.append(dict(clinical_set=sname, mean_heldout_r=obs, p_joint=p, n_perm=N_JOINT, **{f"r_{s}": r for s, r in zip(SITES, rs)}))
+pd.DataFrame(rowsH).to_csv(OUT / "S8_loso_cca_joint_permutation.csv", index=False)
 (OUT / "S_multisite_summary.txt").write_text("\n".join(lines) + "\n")

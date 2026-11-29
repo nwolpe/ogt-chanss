@@ -116,6 +116,9 @@ d["illness_duration"] = d["age_clin"] - d["Age_FEP"]
 d["early_psychosis"] = d["illness_duration"] <= 5
 d["same_frame"] = d["anisotropy"] < 1.3
 d["is_patient"] = pat.astype(int)
+# antipsychotic load (AP_Load2026; scores from paper/outputs/apload2026), used in the manuscript (Table 1, Table S1)
+apl = pd.read_csv(ROOT / "paper/outputs/apload2026/AP_Load2026_scores.csv")[["patient_id", "AP_Load2026"]]
+d = d.merge(apl.rename(columns={"patient_id": "ID"}), on="ID", how="left")
 d.to_csv(OUT / "revision_analysis_dataset.csv", index=False)
 P = d[pat].copy()
 C = d[~pat].copy()
@@ -266,7 +269,12 @@ glm_rows += glm_table(f"Age-overlap sample ({age_lo:.0f}-{age_hi:.0f} y): unique
 
 # ---------------------------------------------------------------- R3 within-patient GLMs
 glm_rows += glm_table("Patients: uniqueness ~ motor + age + sex + site", P, U_RAW, ["control_mean_speed_px_per_s", "age_all", "male", "site"])
-glm_rows += glm_table("Patients: uniqueness ~ motor + age + sex + site + AP burden + clozapine + polypharmacy + antidepressant",
+glm_rows += glm_table("Patients (Table S1): uniqueness ~ motor + age + sex + site + AP load + clozapine + polypharmacy + antidepressant",
+                      P.assign(clozapine=P.clozapine.astype(float), polypharmacy=P.polypharmacy.astype(float), AD_any=P.AD_any.astype(float)),
+                      U_RAW, ["control_mean_speed_px_per_s", "age_all", "male", "site", "AP_Load2026", "clozapine", "polypharmacy", "AD_any"])
+# Manuscript Table S1 is the AP_Load2026 model above (n = 147, F(9, 137) = 5.39, adjusted R² = .213). The earlier
+# specification with BNF-maximum antipsychotic burden is kept as a sensitivity analysis.
+glm_rows += glm_table("Sensitivity (BNF-max AP burden): uniqueness ~ motor + age + sex + site + AP burden + clozapine + polypharmacy + antidepressant",
                       P.assign(clozapine=P.clozapine.astype(float), polypharmacy=P.polypharmacy.astype(float), AD_any=P.AD_any.astype(float)),
                       U_RAW, ["control_mean_speed_px_per_s", "age_all", "male", "site", "AP_BNFmax", "clozapine", "polypharmacy", "AD_any"])
 glm_rows += glm_table("Patients: uniqueness ~ motor + site + illness duration", P, U_RAW, ["control_mean_speed_px_per_s", "site", "illness_duration"])
